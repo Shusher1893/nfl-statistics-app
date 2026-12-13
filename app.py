@@ -87,11 +87,15 @@ def show(table, key):
     stat_cols = [c for c in table.columns if c not in ("Team", "Name")]
     sort_by = st.session_state.get(f"sort_{key}", stat_cols[0])
     asc = st.session_state.get(f"asc_{key}", False)
-    st.caption("Tippe auf eine Statistik zum Sortieren, nochmal tippen kehrt die Reihenfolge um.")
+    st.caption("Tippe auf eine Statistik zum Sortieren, nochmal tippen kehrt die Reihenfolge um. Bei Gleichstand bei TDs entscheiden die passenden Yards.")
     for c, name in zip(st.columns([1] * len(stat_cols) + [2], gap="small"), stat_cols):
         arrow = (" ▲" if asc else " ▼") if name == sort_by else ""
         c.button(name + arrow, key=f"b_{key}_{name}", on_click=_sort, args=(key, name))
-    table = table.sort_values(sort_by, ascending=asc)
+    by = [sort_by]
+    tiebreak = sort_by.replace("TDs", "Yards")  # bei Gleichstand: passende Yards
+    if tiebreak != sort_by and tiebreak in table.columns:
+        by.append(tiebreak)
+    table = table.sort_values(by, ascending=[asc] * len(by))
     show_all = st.session_state.get(f"all_{key}", False)
     st.markdown(to_md(table if show_all else table.head(50)))
     if len(table) > 50:
